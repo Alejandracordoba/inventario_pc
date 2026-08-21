@@ -3,6 +3,7 @@
 // =============================================================================
 const FIREBASE_BASE_URL = 'https://inventario-c0800-default-rtdb.firebaseio.com/';
 const FIREBASE_JSON_URL = `${FIREBASE_BASE_URL}.json`;
+const FIREBASE_STOCK_URL = `${FIREBASE_BASE_URL}ingresos_stock.json`;
 
 let listaEquipos = [];
 
@@ -18,18 +19,16 @@ window.cambiarVentana = function(e, ventanaId) {
         ventanaActiva.classList.add('active');
     }
 
-    // Si el cambio viene desde un clic en el menú, activa ese botón
     if (e && e.currentTarget) {
         e.currentTarget.classList.add('active');
     } else {
-        // Si el cambio es automático por código, buscamos el botón correspondiente
         const botonMenu = document.querySelector(`button[onclick*="${ventanaId}"]`);
         if (botonMenu) botonMenu.classList.add('active');
     }
 };
 
 // =============================================================================
-// CARGA DE DATOS MEDIANTE FETCH
+// CARGA DE DATOS MEDIANTE FETCH (EQUIPOS)
 // =============================================================================
 async function cargarDatosFirebase() {
     try {
@@ -40,29 +39,71 @@ async function cargarDatosFirebase() {
         listaEquipos = [];
 
         if (data) {
-            const items = Array.isArray(data) ? data : Object.values(data);
-            // Filtramos elementos nulos y nos aseguramos de que conserven su estructura
+            // Excluimos la rama 'ingresos_stock' para no mezclarla con las computadoras
+            let items = [];
+            if (Array.isArray(data)) {
+                items = data;
+            } else if (typeof data === 'object') {
+                const copiaData = { ...data };
+                delete copiaData.ingresos_stock;
+                items = Object.values(copiaData);
+            }
             listaEquipos = items.filter(e => e !== null && typeof e === 'object');
         }
 
-        // Setea el ID sugerido (la cantidad actual + 1)
         const pcIdInput = document.getElementById('pc-id');
         if (pcIdInput) {
             pcIdInput.value = listaEquipos.length + 1;
         }
 
-        // Renderizamos las tablas completas inicialmente
         llenarTabla(listaEquipos, '#tabla-inventario-java tbody');
-        llenarTabla(listaEquipos, '#tabla-buscador-java tbody');
 
     } catch (error) {
         console.error('Error al traer datos desde Firebase:', error);
         const mensajeError = `<tr><td colspan="19" style="text-align:center; color:#dc2626; padding:24px;">Error al conectar con Firebase: ${error.message}</td></tr>`;
-
         const tbodyInv = document.querySelector('#tabla-inventario-java tbody');
-        const tbodyBus = document.querySelector('#tabla-buscador-java tbody');
         if (tbodyInv) tbodyInv.innerHTML = mensajeError;
-        if (tbodyBus) tbodyBus.innerHTML = mensajeError;
+    }
+}
+
+// =============================================================================
+// CARGA Y GESTIÓN DE REMITOS Y ASIGNACIÓN DE STOCK
+// =============================================================================
+async function cargarStockFirebase() {
+    try {
+        const response = await fetch(FIREBASE_STOCK_URL);
+        if (!response.ok) throw new Error(`Error: ${response.status}`);
+
+        const data = await response.json();
+        const tbody = document.querySelector('#tabla-stock-firebase tbody');
+        if (!tbody) return;
+
+        tbody.innerHTML = '';
+
+        if (!data) {
+            tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#64748b; padding:24px;">No hay movimientos de stock registrados aún. Completá el formulario de arriba para agregar uno.</td></tr>`;
+            return;
+        }
+
+        const listaStock = Object.values(data);
+        listaStock.reverse();
+
+        listaStock.forEach(item => {
+            const row = document.createElement('tr');
+            row.innerHTML = `
+               <td><span style="background-color: #e2e8f0; padding: 2px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">${item.origen || 'BASE PIEDRAS-SISTEMAS'}</span></td>
+                               <td><strong>${item.producto || ''}</strong></td>
+                               <td>${item.cantidad || 0}</td>
+                               <td>${item.Nomenclatura || 0}</td>
+                               <td>${item.area || ''}</td>
+                               <td>${item.base_comuna || ''}</td>
+                               <td>${item.fecha || ''}</td>
+            `;
+            tbody.appendChild(row);
+        });
+
+    } catch (error) {
+        console.error('Error al cargar movimientos de stock:', error);
     }
 }
 
@@ -71,14 +112,13 @@ async function cargarDatosFirebase() {
 // =============================================================================
 document.addEventListener('DOMContentLoaded', () => {
     cargarDatosFirebase();
+    cargarStockFirebase();
 
-    // Función interna para procesar el filtrado en base a un texto
     function aplicarFiltro(texto) {
         const filtro = texto.toUpperCase().trim();
 
         if (filtro === "") {
             llenarTabla(listaEquipos, '#tabla-inventario-java tbody');
-            llenarTabla(listaEquipos, '#tabla-buscador-java tbody');
             return;
         }
 
@@ -89,20 +129,16 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         llenarTabla(filtrados, '#tabla-inventario-java tbody');
-        llenarTabla(filtrados, '#tabla-buscador-java tbody');
     }
 
-    // Escuchamos de forma independiente a ambos inputs usando selectores de clase/id combinados
     const inputsBusqueda = document.querySelectorAll('#input-busqueda');
     inputsBusqueda.forEach(input => {
         input.addEventListener('input', (e) => {
-            // Sincronizamos el texto en ambos inputs para que no se desfases al cambiar de pestaña
             inputsBusqueda.forEach(i => i.value = e.target.value);
             aplicarFiltro(e.target.value);
         });
     });
 
-    // Formulario de registro (Guardado / Modificación mediante FETCH PUT)
     const formulario = document.getElementById('form-java-clon');
     if (formulario) {
         formulario.addEventListener('submit', async (e) => {
@@ -132,8 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
             };
 
             try {
-                // Al usar PUT apuntando a 'currentId.json', si el ID ya existe lo sobrescribe (modifica)
-                // y si no existe, lo crea como nuevo. ¡Perfecto para tu flujo!
                 const saveResponse = await fetch(`${FIREBASE_BASE_URL}${currentId}.json`, {
                     method: 'PUT',
                     headers: { 'Content-Type': 'application/json' },
@@ -144,8 +178,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 alert(`¡Equipo N° ${currentId} procesado de manera exitosa!`);
                 formulario.reset();
-
-                // Limpiamos los buscadores al guardar para ver el dato fresco
                 inputsBusqueda.forEach(i => i.value = "");
 
                 await cargarDatosFirebase();
@@ -157,7 +189,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Botón de Limpieza del formulario
     const btnClear = document.getElementById('btn-clear-form');
     if (btnClear) {
         btnClear.addEventListener('click', () => {
@@ -166,10 +197,44 @@ document.addEventListener('DOMContentLoaded', () => {
             if (pcIdInput) pcIdInput.value = listaEquipos.length + 1;
         });
     }
+
+    const formStock = document.getElementById('form-stock');
+    if (formStock) {
+        formStock.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const stockPayload = {
+                        origen: "BASE PIEDRAS/SISTEMAS",
+                        producto: document.getElementById('stock-producto').value,
+                        cantidad: parseInt(document.getElementById('stock-cantidad').value),
+                        nomenclatura: document.getElementById('stock-nomenclatura').value.toUpperCase(),
+                        area: document.getElementById('stock-area').value.toUpperCase(),
+                        base_comuna: document.getElementById('stock-base-comuna').value.toUpperCase(),
+                        fecha: new Date().toLocaleString('es-AR')
+            };
+
+            try {
+                const saveResponse = await fetch(FIREBASE_STOCK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(stockPayload)
+                });
+
+                if (!saveResponse.ok) throw new Error("No se pudo registrar el ingreso");
+
+                alert("¡Ingreso y asignación de stock guardados exitosamente!");
+                formStock.reset();
+                await cargarStockFirebase();
+
+            } catch (err) {
+                alert('Error al guardar movimiento de stock en Firebase: ' + err.message);
+            }
+        });
+    }
 });
 
 // =============================================================================
-// FUNCIÓN DE RENDERIZADO DE FILAS CON EVENTO DE SELECCIÓN (CLIC PARA EDITAR)
+// FUNCIÓN DE RENDERIZADO DE FILAS
 // =============================================================================
 function llenarTabla(datos, selectorTbody) {
     const tbody = document.querySelector(selectorTbody);
@@ -184,7 +249,6 @@ function llenarTabla(datos, selectorTbody) {
 
     datos.forEach(p => {
         const row = document.createElement('tr');
-        // Agregamos un puntero visual en el CSS para saber que es cliqueable
         row.style.cursor = 'pointer';
         row.title = "Hacé clic para editar este equipo";
 
@@ -210,7 +274,6 @@ function llenarTabla(datos, selectorTbody) {
             <td>${p["BASE"] || ''}</td>
         `;
 
-        // Al hacer clic en la fila, cargamos los inputs y lo mandamos a la ventana de ingreso
         row.addEventListener('click', () => {
             document.getElementById('pc-id').value = p["ID"] || '';
             document.getElementById('pc-marca').value = p["Marca"] || '';
@@ -232,7 +295,6 @@ function llenarTabla(datos, selectorTbody) {
             document.getElementById('pc-mac').value = p["MAC"] || '';
             document.getElementById('pc-base').value = p["BASE"] || '';
 
-            // Lo redirigimos automáticamente a la solapa de Ingreso de Datos
             window.cambiarVentana(null, 'ventana-ingreso');
         });
 

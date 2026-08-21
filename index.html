@@ -18,11 +18,14 @@
         <nav class="window-menu">
             <button class="menu-btn active" onclick="cambiarVentana(event, 'ventana-ingreso')">Ingreso de Datos</button>
             <button class="menu-btn" onclick="cambiarVentana(event, 'ventana-inventario')">Inventario General</button>
+            <button class="menu-btn" onclick="cambiarVentana(event, 'ventana-stock')">📦 Stock- Compras
+            </button>
         </nav>
     </header>
 
     <main class="desktop-content">
 
+        <!-- VENTANA 1: INGRESO DE DATOS -->
         <div id="ventana-ingreso" class="window-panel active">
             <div class="panel-header">
                 <h2>Registro de Equipos</h2>
@@ -30,7 +33,6 @@
             </div>
 
             <form id="form-java-clon">
-
                 <div class="form-section">
                     <div class="section-badge">01</div>
                     <div class="section-body">
@@ -93,6 +95,7 @@
             </form>
         </div>
 
+        <!-- VENTANA 2: INVENTARIO GENERAL -->
         <div id="ventana-inventario" class="window-panel">
             <div class="panel-header">
                 <h2>Inventario General</h2>
@@ -115,6 +118,90 @@
                             <th>N° de Serie</th><th>Monitor</th><th>Marca Monitor</th><th>Modelo Monitor</th>
                             <th>N° de Serie Monitor</th><th>Disco</th><th>Disco 2</th><th>Ram</th><th>Parlantes</th>
                             <th>Placa Wifi</th><th>Área Asignación</th><th>BAC</th><th>MAC</th><th>BASE</th>
+                        </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- VENTANA 3: REMITO Y STOCK -->
+        <div id="ventana-stock" class="window-panel">
+            <div class="panel-header">
+                <h2>Ingreso y Asignación de Stock </h2>
+                <p>Seleccioná un producto del lote recibido para asignarle destino y registrarlo en Firebase.</p>
+            </div>
+
+            <div class="form-section">
+                <div class="section-badge">01</div>
+                <div class="section-body">
+                    <h3 class="form-section-title">Registrar Movimiento de Lote</h3>
+                    <form id="form-stock">
+                        <div class="form-grid">
+                            <div class="input-cell" style="grid-column: span 2;">
+                                <label>Producto del Remito</label>
+                                <select id="stock-producto" required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid #cbd5e1; background-color: #fff;">
+                                    <option value="">-- Seleccionar Producto --</option>
+                                    <option value="MOUSE OPTICO 3 BOTONES USB 1000 DPI">MOUSE OPTICO 3 BOTONES USB (Cant. Lote: 30)</option>
+                                    <option value="TECLADO MULTIMEDIA USB">TECLADO MULTIMEDIA USB (Cant. Lote: 30)</option>
+                                    <option value="DISCO RIGIDO SOLIDO SSD 240 GB">DISCO RIGIDO SOLIDO SSD 240 GB (Cant. Lote: 10)</option>
+                                    <option value="MEMORIA DDR4 8GB 3200 MHZ">MEMORIA DDR4 8GB 3200 MHZ (Cant. Lote: 5)</option>
+                                    <option value="FUENTE DE ALIMENTACION 600W">FUENTE DE ALIMENTACION 600W (Cant. Lote: 5)</option>
+                                    <option value="DISCO EXTERNO 1TB USB 3.0">DISCO EXTERNO 1TB USB 3.0 (Cant. Lote: 1)</option>
+                                    <option value="GRASA DISIPADORA DE CALOR JERINGA 5CC">GRASA DISIPADORA JERINGA 5CC (Cant. Lote: 2)</option>
+                                    <option value="ALCOHOL ISOPROPILICO BIDON 5L">ALCOHOL ISOPROPILICO BIDON 5L (Cant. Lote: 1)</option>
+                                    <option value="PILA DE LITIO 3V CR2032 PACK X 5">PILA DE LITIO CR2032 PACK X 5 (Cant. Lote: 1)</option>
+                                    <option value="PRECINTOS PLASTICOS 150x3.6mm BOLSA">PRECINTOS 150x3.6mm (Cant. Lote: 1)</option>
+                                    <option value="PRECINTOS PLASTICOS 200x4.8mm BOLSA">PRECINTOS 200x4.8mm (Cant. Lote: 1)</option>
+                                    <option value="ACEITE LUBRICANTE AEROSOL 400ML">ACEITE LUBRICANTE AEROSOL (Cant. Lote: 1)</option>
+                                    <option value="ADHESIVO INSTANTANEO 2 ML">ADHESIVO INSTANTANEO 2 ML (Cant. Lote: 2)</option>
+                                    <option value="PISTOLA ENCOLADORA ELECTRICA">PISTOLA ENCOLADORA ELECTRICA (Cant. Lote: 1)</option>
+                                    <option value="FLUX CONTACFLUXGEL JERINGA 10CC">FLUX JERINGA 10CC (Cant. Lote: 1)</option>
+                                    <option value="ESTAÑO PARA SOLDAR 60/40 ROLLO 250G">ESTAÑO ROLLO 250G (Cant. Lote: 1)</option>
+                                    <option value="MALLA DESOLDANTE 2.5MM">MALLA DESOLDANTE 2.5MM (Cant. Lote: 1)</option>
+                                    <option value="CONECTOR RJ45 CAT 5E BOLSA X 100">CONECTOR RJ45 CAT 5E BOLSA X 100 (Cant. Lote: 2)</option>
+                                    <option value="CABLE UTP CAT 5E ROLLO X 305M">CABLE UTP CAT 5E ROLLO X 305M (Cant. Lote: 1)</option>
+                                    <option value="PINZA CRIMPEADORA METALICA RJ45">PINZA CRIMPEADORA RJ45 (Cant. Lote: 1)</option>
+                                    <option value="CINTA DOBLE FAZ 36mm x 30M">CINTA DOBLE FAZ 36mm x 30M (Cant. Lote: 1)</option>
+                                </select>
+                            </div>
+                            <div class="input-cell">
+                                <label>Cantidad Asignada</label>
+                                <input type="number" id="stock-cantidad" min="1" required placeholder="Ej. 5">
+                            </div>
+                            <div class="input-cell">
+                                <label>Nomenclatura</label>
+                                <input type="text" id="stock-nomenclatura" required placeholder="Ej. NOM-1234">
+                            </div>
+                            <div class="input-cell">
+                                <label>Área Destino</label>
+                                <input type="text" id="stock-area" required placeholder="Ej. RRHH, Informática, Taller">
+                            </div>
+                            <div class="input-cell" style="grid-column: span 2;">
+                                <label>Base / Comuna Destino</label>
+                                <input type="text" id="stock-base-comuna" required placeholder="Ej. BASE PIEDRAS, COMUNA 8, LURO">
+                            </div>
+                        </div>
+                        <div class="form-buttons" style="margin-top: 15px;">
+                            <button type="submit" class="btn-action btn-primary">Registrar Egreso</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="table-card" style="margin-top: 20px;">
+                <div class="table-scroll-container">
+                    <table id="tabla-stock-firebase">
+                        <thead>
+                        <tr>
+                            <th>Origen</th>
+                            <th>Producto</th>
+                            <th>Cantidad</th>
+                            <th>Nomenclatura</th>
+                            <th>Área</th>
+                            <th>Base / Comuna/ Playa</th>
+                            <th>Fecha y Hora</th>
                         </tr>
                         </thead>
                         <tbody></tbody>
